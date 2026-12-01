@@ -16,7 +16,7 @@ import time
 import urllib.request
 
 URL = "https://fb-ctrl-oss.s3.amazonaws.com/emg2pose/emg2pose_dataset.tar"
-DATA = "/content/drive/MyDrive/it/fpt/work/data/emg2pose"
+DATA = "/content/drive/MyDrive/it/fpt/work/data/datasets/emg2pose"
 DEST = DATA  # tar top-level dir is emg2pose_dataset/
 STATE = os.path.join(DATA, ".full_download_state.json")
 BLOCK = 512
