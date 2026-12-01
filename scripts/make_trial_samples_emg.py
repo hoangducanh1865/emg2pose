@@ -253,7 +253,7 @@ def epn612(root: Path, out: Path):
          f"- Users: **{len(tr_users) + len(te_users)}** = {len(tr_users)} in `trainingJSON/` + {len(te_users)} in `testingJSON/` (one JSON per user), {folder_size(src) / 1024:.1f} GiB",
          f"- Device: {d['generalInfo']['deviceModel']}, EMG 8 ch @ {fs} Hz; IMU (quaternion, gyroscope, accelerometer) at ~50 Hz (about 250 samples per 5 s)",
          f"- Each recording is {d['generalInfo']['recordingTimeInSeconds']} s; per user: "
-         f"{len(d['trainingSamples'])} `trainingSamples` + {len(d['testingSamples'])} `testingSamples` (25 per gesture each)",
+         f"{len(d['trainingSamples'])} `trainingSamples` + {len(d['testingSamples'])} `testingSamples`",
          f"- Gestures (`myoPredictionLabel`): {d['generalInfo']['myoPredictionLabel']}",
          "- Labelled recordings carry `gestureName`, `groundTruth` (per-EMG-sample 0/1 mask of the gesture) and `groundTruthIndex` [start, end]",
          "- `userInfo`: age, gender, handedness, arm measurements, ...", "",
