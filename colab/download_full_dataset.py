@@ -5,7 +5,7 @@ DEST. After every member, the byte offset of the next tar header is saved to STA
 restart (e.g. after a Colab disconnect) resumes with an HTTP Range request from there.
 
 Usage (run in background on Colab):
-    nohup python3 -u download_full_dataset.py >> $DATA/full_download.log 2>&1 &
+    nohup python3 -u download_full_dataset.py >> $DATA/.emg2pose_data.download.log 2>&1 &
 """
 
 import json
@@ -16,9 +16,9 @@ import time
 import urllib.request
 
 URL = "https://fb-ctrl-oss.s3.amazonaws.com/emg2pose/emg2pose_dataset.tar"
-DATA = "/content/drive/MyDrive/it/fpt/work/data/datasets/emg2pose"
-DEST = DATA  # tar top-level dir is emg2pose_data/
-STATE = os.path.join(DATA, ".full_download_state.json")
+DATA = "/content/drive/MyDrive/it/fpt/work/data/datasets"
+DEST = DATA  # tar top-level dir is emg2pose_data/ -> datasets/emg2pose_data
+STATE = os.path.join(DATA, ".emg2pose_data.download_state.json")
 BLOCK = 512
 
 
