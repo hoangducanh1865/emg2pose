@@ -56,12 +56,21 @@ def best_window(ok: np.ndarray, win: int) -> int:
     return int(starts[np.lexsort((np.abs(starts - centre), -score))[0]])
 
 
+def autocrop(img: np.ndarray, pad: int = 10) -> np.ndarray:
+    """Trim the near-white margin plotly leaves around the hand mesh."""
+    rgb = img[..., :3].astype(int)
+    ys, xs = np.nonzero((rgb < 245).any(-1))
+    if not len(ys):
+        return img
+    return img[max(ys.min() - pad, 0) : ys.max() + pad, max(xs.min() - pad, 0) : xs.max() + pad]
+
+
 def spans(mask: np.ndarray):
     d = np.diff(np.concatenate([[0], mask.astype(int), [0]]))
     return zip(np.flatnonzero(d == 1), np.flatnonzero(d == -1))
 
 
-def export(dataset_dir: Path, out_root: Path, n: int, seconds: float) -> None:
+def export(dataset_dir: Path, out_root: Path, n: int, seconds: float, note: str = "") -> None:
     from emg2pose import visualization as vis  # heavy import (plotly/UmeTrack)
 
     name = dataset_dir.name
@@ -119,7 +128,7 @@ def export(dataset_dir: Path, out_root: Path, n: int, seconds: float) -> None:
         # 3) hand mesh at 4 instants (only IK-valid frames)
         valid = np.flatnonzero(okw)
         idx = valid[np.linspace(0, len(valid) - 1, 4).astype(int)] if len(valid) else []
-        imgs = [vis.fig_to_array(vis.plot_hand_mesh(ja[i], auto_range=False)) for i in idx]
+        imgs = [autocrop(vis.fig_to_array(vis.plot_hand_mesh(ja[i], auto_range=False))) for i in idx]
         if imgs:
             fig, axs = plt.subplots(1, len(imgs), figsize=(3.2 * len(imgs), 3.4))
             for ax, im, i in zip(np.atleast_1d(axs), imgs, idx):
@@ -136,10 +145,10 @@ def export(dataset_dir: Path, out_root: Path, n: int, seconds: float) -> None:
                          ik_valid_in_snippet=f"{100 * okw.mean():.0f}%", has_hand=bool(imgs)))
         print("wrote", sid, flush=True)
 
-    write_readme(out, name, meta, avail, present, rows, seconds, dataset_dir)
+    write_readme(out, name, meta, avail, present, rows, seconds, dataset_dir, note)
 
 
-def write_readme(out, name, meta, avail, present, rows, seconds, dataset_dir):
+def write_readme(out, name, meta, avail, present, rows, seconds, dataset_dir, note=""):
     size_gb = sum(os.path.getsize(dataset_dir / f"{p}.hdf5") for p in present) / 2**30
     vc = lambda c: ", ".join(f"{k}: {v}" for k, v in avail[c].value_counts().items())
     L = [f"# Trial samples: `{name}`", "",
@@ -151,6 +160,7 @@ def write_readme(out, name, meta, avail, present, rows, seconds, dataset_dir):
          f"- Generalization type: {vc('generalization')}",
          f"- Side: {vc('side')}",
          "",
+         *([f"> **Note:** {note}", ""] if note else []),
          "Each HDF5 file is one ~1-min recording of one wrist: group `emg2pose`, compound dataset `timeseries` with fields",
          "`time` (s), `emg` (16 ch, 2 kHz, high-pass filtered) and `joint_angles` (20 angles, rad); metadata in the group attrs.",
          "", "## Samples", "",
@@ -181,5 +191,6 @@ if __name__ == "__main__":
     p.add_argument("out_root", type=Path)
     p.add_argument("--n", type=int, default=4)
     p.add_argument("--seconds", type=float, default=5.0)
+    p.add_argument("--note", default="", help="free-text note shown in the README")
     a = p.parse_args()
-    export(a.dataset_dir.resolve(), a.out_root, a.n, a.seconds)
+    export(a.dataset_dir.resolve(), a.out_root, a.n, a.seconds, a.note)
