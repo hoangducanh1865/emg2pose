@@ -12,6 +12,7 @@ Paper, angular error (deg), user / stage / user-stage:
 """
 
 import argparse
+import math
 import os
 import time
 from pathlib import Path
@@ -65,6 +66,7 @@ def main():
         mean = per_user.groupby("generalization")[list(num)].mean().reset_index()
         mean.insert(0, "experiment", exp)
         mean.insert(2, "n_users", per_user.groupby("generalization").size().values)
+        mean.insert(3, "angular_error_deg", mean["test_mae"] * 180 / math.pi)  # test_mae is in radians
         rows.append(mean)
         print(mean.to_string(index=False), flush=True)
     summary = pd.concat(rows)
