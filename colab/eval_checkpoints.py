@@ -21,6 +21,14 @@ from hydra import compose, initialize_config_dir
 
 from emg2pose.test_analysis import EMG2PoseEvaluation
 
+class Evaluation(EMG2PoseEvaluation):
+    """Upstream __post_init__ reads self.data_dir (in get_corpus_df) before it sets it; set it first."""
+
+    def __post_init__(self):
+        self.data_dir = self.config.data_location
+        super().__post_init__()
+
+
 EXPERIMENTS = ["tracking_vemg2pose", "regression_vemg2pose", "regression_neuropose", "tracking_emg2pose",
                "regression_emg2pose"]
 
@@ -46,7 +54,7 @@ def main():
             with initialize_config_dir(config_dir=conf_dir, version_base="1.1"):
                 cfg = compose("base", overrides=[f"experiment={exp}", f"data_location={args.data_location}",
                                                  f"checkpoint={args.ckpt_dir}/{exp}.ckpt"])
-            ev = EMG2PoseEvaluation(config=cfg, checkpoint=cfg.checkpoint, conditions=["generalization", "user"],
+            ev = Evaluation(config=cfg, checkpoint=cfg.checkpoint, conditions=["generalization", "user"],
                                     window_length=10_000, split="test", skip_ik_failures=True,
                                     batch_size=args.batch_size)
             per_user = ev.evaluate()
