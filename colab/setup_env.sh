@@ -11,8 +11,9 @@
 # torch==2.3.1 from PyPI bundles CUDA 12.1, so a venv built on a CPU VM also works on L4.
 set -euo pipefail
 
-REPO=/content/drive/MyDrive/it/fpt/work/code/emg2pose
-CACHE=/content/drive/MyDrive/it/fpt/data/venvs
+# Without our Drive (another account's Colab): REPO=<checkout> CACHE= bash ... (builds, no env tarball)
+REPO=${REPO:-/content/drive/MyDrive/it/fpt/work/code/emg2pose}
+CACHE=${CACHE-/content/drive/MyDrive/it/fpt/data/venvs}
 NAME=emg2pose
 ROOT=/content/venvs                    # local disk
 VENV=$ROOT/$NAME
@@ -23,7 +24,7 @@ TAR=$CACHE/$NAME-$HASH.tar.gz
 
 command -v uv >/dev/null || pip install -q uv
 command -v ffmpeg >/dev/null || (apt-get -qq update && apt-get -qq install -y ffmpeg >/dev/null)
-mkdir -p "$ROOT" "$CACHE"
+mkdir -p "$ROOT" ${CACHE:+"$CACHE"}
 
 check() { "$VENV/bin/python" -c "import torch, emg2pose, pytorch_lightning as pl; print('torch', torch.__version__, '| cuda', torch.cuda.is_available(), '| pl', pl.__version__)"; }
 
@@ -31,7 +32,7 @@ if [ "${1:-}" != "--rebuild" ]; then
   if [ -f "$ROOT/.hash" ] && [ "$(cat "$ROOT/.hash")" = "$HASH" ] && check 2>/dev/null; then
     echo "Env already present on this VM."; exit 0
   fi
-  if [ -f "$TAR" ]; then
+  if [ -n "$CACHE" ] && [ -f "$TAR" ]; then
     echo "Restoring env from $TAR ..."
     rm -rf "$VENV" "$UV_PYTHON_INSTALL_DIR"
     tar -I pigz -xf "$TAR" -C "$ROOT"
@@ -50,6 +51,7 @@ uv pip install -q --python "$VENV/bin/python" -e "$REPO" -e "$REPO/emg2pose/UmeT
 check
 echo "$HASH" > "$ROOT/.hash"
 
+[ -z "$CACHE" ] && { echo "Activate with: source $VENV/bin/activate"; exit 0; }
 echo "Saving env to $TAR ..."
 tar -I pigz -cf "$TAR.part" -C "$ROOT" "$NAME" .python
 mv "$TAR.part" "$TAR"
