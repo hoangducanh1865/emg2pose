@@ -81,6 +81,7 @@ def build_index(path: str) -> dict:
         if len(idx) % 1000 == 0 and ti.isfile():
             print(f"{time.strftime('%H:%M:%S')} indexed {len(idx)} files, {off / 2**30:.1f} GiB "
                   f"({time.time() - t0:.0f}s)", flush=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)  # fresh VM: <datasets> may not exist yet
     json.dump(idx, open(path + ".tmp", "w"))
     os.replace(path + ".tmp", path)
     print(f"index: {len(idx)} files", flush=True)
